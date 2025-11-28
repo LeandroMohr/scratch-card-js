@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+  <meta charset="UTF-8" />
+  <title>Raspadinha com Confete</title>
+
+  <!-- ScratchCard Library -->
+  <script src="https://cdn.jsdelivr.net/npm/scratchcard-js@1.5.5/build/scratchcard.min.js"></script>
+
+  <!-- Canvas Confetti -->
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+  <style>
+    /* Centraliza todo o conteúdo da página */
+    body {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      margin: 0;
+      background-image: url("bg-02.png");
+      background-size: cover;
+      /* background-position: bottom; */
+      background-repeat: no-repeat;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial;
+    }
+
+    .sc__wrapper {
+      width: 100%;
+      height: auto;
+      max-width: 600px;
+      margin: 0 auto;
+      text-align: center;
+    }
+
+    .hero-banner {
+      padding: 40px 0;
+    }
+
+    .hero-banner img {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+
+    .text {
+      font-size: 48px;
+      font-weight: bold;
+      color: #FFFFFF;
+      max-width: 420px;
+      margin: 0 auto 10px auto;
+    }
+
+    .sc__container {
+      position: relative;
+      overflow: hidden;
+      width: 100%;
+      height: 500px;
+      max-width: 600px;
+    }
+
+    /* make image and canvas overlap exactly so scratch aligns with image */
+    .sc__container>img {
+      position: absolute;
+      top: 50%;
+      right: 50%;
+      transform: translate(50%, -50%);
+      width: 100%;
+      height: auto;
+      max-width: 480px;
+      z-index: 1;
+      pointer-events: none;
+      /* let canvas receive pointer events */
+    }
+
+    .sc__container canvas {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: auto;
+      cursor: url('./moeda.png') 16 16, auto;
+      z-index: 2;
+    }
+
+    .sc__infos {
+      text-align: center;
+      font-weight: bold;
+      font-size: 18px;
+      color: #FFFFFF;
+    }
+
+    .effects {
+      text-align: center;
+      margin: 40px 0;
+      color: #FFFFFF;
+    }
+
+    .btn {
+      background-color: #04198c;
+      border: none;
+      color: white;
+      padding: 10px 20px;
+      text-align: center;
+      text-decoration: none;
+      display: inline-block;
+      font-size: 18px;
+      margin: 4px 2px;
+      cursor: pointer;
+      border-radius: 16px;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="sc__wrapper">
+    <div class="hero-banner">
+      <img src="./banner.png" alt="Raspadinha de aniversário">
+    </div>
+    <h1 class="text">Tem um presente pra você!</h1>
+    <!-- scratchcard -->
+    <div id="js--sc--container" class="sc__container">
+      <!-- background image insert here by scratchcard-js -->
+      <!-- canvas generate here -->
+    </div>
+    <!-- percentage -->
+    <div class="sc__infos"></div>
+    <button id="reset-btn" class="btn">Raspe <br /> novamente</button>
+
+    <!-- Botões de efeitos -->
+    <div class="effects">
+      <h2>Firework Effects</h2>
+      <button class="btn confetti-btn" onclick="realisticConfetti()">Realistic Look</button>
+      <button class="btn confetti-btn" onclick="fireworksConfetti()">Fireworks</button>
+      <button class="btn confetti-btn" onclick="schoolPride()">School Pride</button>
+      <button class="btn confetti-btn" onclick="stars()">Stars</button>
+    </div>
+  </div>
+
+
+  <script>
+    let sc = null;
+    const scContainer = document.getElementById('js--sc--container')
+    const scInfos = document.querySelector('.sc__infos');
+
+    function random_gift(giftsArray) {
+      if (!Array.isArray(giftsArray) || giftsArray.length === 0) {
+        console.error("random_gift: array inválido ou vazio");
+        return null;
+      }
+
+      const index = Math.floor(Math.random() * giftsArray.length);
+      return giftsArray[index];
+    }
+
+    const gifts = ["./mate-leao.png", "./bolo.png", "./fone-coca.png"];
+
+    // Scratch options (LINE, CIRCLE, BRUSH(need image), SPRAY)
+    const scratchOptions = {
+      scratchType: SCRATCH_TYPE.LINE,
+      containerWidth: scContainer.offsetWidth || 800,
+      containerHeight: scContainer.offsetHeight || 600,
+      imageForwardSrc: './coracao.png',
+      imageBackgroundSrc: random_gift(gifts),
+      brushSrc: './moeda.png',
+      // clearZoneRadius used for brush needs to be zero
+      clearZoneRadius: 50,
+      nPoints: 30, // adjust for spray
+      pointSize: 4, // adjust for spray
+      percentToFinish: 86, // percent to trigger the scratch complete
+      callback: function () {
+        fireworksConfetti();
+        // scInfos.innerHTML = `<span>Parabéns! Você ganhou seu presente!</span>`;
+      }
+    };
+
+    function initScratch() {
+      // update dynamic width in case layout changed
+      scratchOptions.containerWidth = scContainer.offsetWidth || 800;
+      scratchOptions.containerHeight = scContainer.offsetHeight || 600;
+
+      // limpar canvas e imagens antigas
+      try {
+        // remove canvas antigo
+        const oldCanvas = scContainer.querySelector('canvas');
+        if (oldCanvas) oldCanvas.remove();
+
+        // remove imagens adicionadas pelo scratchcard
+        const oldImages = scContainer.querySelectorAll('img');
+        oldImages.forEach(img => img.remove());
+        scInfos.innerHTML = "";
+      } catch (e) {
+        console.error('Erro ao remover elementos anteriores', e);
+      }
+
+      // recriar scratchcard
+      sc = new ScratchCard('#js--sc--container', scratchOptions);
+
+      sc.init().then(() => {
+        // update percent display as user scratches
+        sc.canvas.addEventListener('scratch.move', () => {
+          let percent = sc.getPercent().toFixed(0);
+          scInfos.innerHTML = `Descobriu ${percent}%`;
+        });
+      }).catch((error) => {
+        alert(error.message);
+        console.error(error.message);
+      });
+    }
+
+
+    // init first time
+    initScratch();
+
+    // reset button re-initializes the scratch card
+    const resetBtn = document.getElementById('reset-btn');
+    resetBtn.addEventListener('click', (e) => {
+      e.preventDefault();
+      initScratch();
+    });
+
+    /* EFEITOS DE CONFETE DE DEMONSTRAÇÃO --------------------------------------*/
+
+    function realisticConfetti() {
+      const count = 200;
+      const defaults = {
+        origin: { y: 0.6 }
+      };
+
+      function fire(particleRatio, opts) {
+        confetti({
+          ...defaults,
+          ...opts,
+          particleCount: Math.floor(count * particleRatio)
+        });
+      }
+
+      fire(0.25, {
+        spread: 26,
+        startVelocity: 55,
+      });
+      fire(0.2, {
+        spread: 60,
+      });
+      fire(0.35, {
+        spread: 100,
+        decay: 0.91,
+        scalar: 0.8
+      });
+      fire(0.1, {
+        spread: 120,
+        startVelocity: 25,
+        decay: 0.92,
+        scalar: 1.2
+      });
+      fire(0.1, {
+        spread: 120,
+        startVelocity: 45,
+      });
+    }
+
+    function fireworksConfetti() {
+      var duration = 3 * 1000; // 3 segundos
+      var animationEnd = Date.now() + duration;
+      var defaults = {
+        startVelocity: 30,
+        spread: 360,
+        ticks: 60,
+        zIndex: 0
+      };
+
+      function randomInRange(min, max) {
+        return Math.random() * (max - min) + min;
+      }
+
+      var interval = setInterval(function () {
+        var timeLeft = animationEnd - Date.now();
+
+        if (timeLeft <= 0) {
+          return clearInterval(interval);
+        }
+
+        var particleCount = 100 * (timeLeft / duration);
+
+        // Lados esquerdo e direito
+        confetti({
+          ...defaults,
+          particleCount,
+          origin: {
+            x: randomInRange(0.2, 0.4),
+            y: Math.random() - 0.2
+          }
+        });
+
+        confetti({
+          ...defaults,
+          particleCount,
+          origin: {
+            x: randomInRange(0.6, 0.8),
+            y: Math.random() - 0.2
+          }
+        });
+
+      }, 250);
+    }
+
+    function schoolPride() {
+      const end = Date.now() + 3 * 1000; // 3 segundos
+
+      (function frame() {
+        confetti({
+          particleCount: 4,
+          angle: 60,
+          spread: 55,
+          origin: { x: 0, y: 0.6 }
+        });
+        confetti({
+          particleCount: 4,
+          angle: 120,
+          spread: 55,
+          origin: { x: 1, y: 0.6 }
+        });
+
+        if (Date.now() < end) requestAnimationFrame(frame);
+      })();
+    }
+
+    function stars() {
+      var defaults = {
+        origin: { y: 0.5 },
+        spread: 360,
+        particleCount: 75,
+        scalar: 1.2,
+        ticks: 60,
+        gravity: 0,
+        decay: 0.92,
+        startVelocity: 30,
+        colors: ['FFE400', 'FFBD00', 'E89400', 'FFCA6C', 'FDFFB8']
+      };
+
+      confetti({
+        ...defaults,
+        shapes: ["star"]
+      });
+      confetti({
+        ...defaults,
+        shapes: ["circle"]
+      });
+    }
+  </script>
+
+</body>
+
+</html>
